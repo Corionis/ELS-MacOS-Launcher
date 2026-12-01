@@ -5,8 +5,19 @@
 #include <iostream>
 #include <unistd.h>
 
-/**
- * MacOS Launcher for ELS, https://github.com/Corionis/ELS
+/*
+ * Launch the ELS Java application with provided arguments.
+ *
+ * 2. Checks for --launcher-log option that is only used by this executable. Removes if found.
+ * 3. Get current working directory and changes to it from executable directory.
+ * 4. Creates default [HOME]/.els configuration directory if it does not exist.
+ * 5. Creates command line to execute Java and ELS from the installed software directory.
+ * 6. Adds the -C [configuration directory] argument if not specified.
+ * 7. Uses fork() to execute Java and ELS.
+ * 8. Waits for Java to exit.
+ * 9. Returns ELS exit code.
+ *
+ * Use --launcher-log to log launcher actions to [HOME]/.els/output/ELS-Mac-Launcher.log
  *
  */
 
@@ -42,7 +53,7 @@ int main(int argc, char *argv[]) {
     // get the current working directory
     getcwd(cwd, sizeof(cwd));
     if (isLogging)
-        log << "cwd! " << cwd << std::endl;
+        log << "cwd: " << cwd << std::endl;
 
     // get the path to this executable
     // from the root of argv[0] by removing /ELS-Navigator.app/Contents/MacOS/ELS-Navigator
@@ -76,12 +87,14 @@ int main(int argc, char *argv[]) {
     if (isLogging)
         log << "cwd! " << cwd << std::endl;
 
-    // detect -C [configuration directory] argument
+    // detect -C|--config [configuration directory] argument
     bool dashC = true;
     for (int i = 1; i < argc; ++i)
     {
         std::string search(argv[i]);
         int p = search.find("-C");
+        if (p < 0)
+            p = search.find("--config");
         if (p >= 0)
         {
             dashC = false;
